@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | Future Wear</title>
+    <!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts --><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        display: ['Syne', 'sans-serif'],
+                    },
+                    colors: {
+                        black: '#080808', 
+                        offwhite: '#F0F0F0',
+                        lime: '#ccff00',
+                        darkgray: '#141414',
+                        glass: 'rgba(255, 255, 255, 0.03)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #080808;
+            color: #F0F0F0;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Syne', sans-serif;
+        }
+        
+        /* Noise Texture Overlay */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080808;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ccff00;
+        }
+
+        /* Outline Text */
+        .text-outline {
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
+            color: transparent;
+            transition: all 0.3s ease;
+        }
+        .group:hover .text-outline {
+            -webkit-text-stroke: 1px #ccff00;
+            color: transparent;
+        }
+
+        /* Marquee Animation */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 25s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Card Hover Effects */
+        .product-card {
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .product-card:hover {
+            border-color: #ccff00;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px -10px rgba(204, 255, 0, 0.15);
+        }
+        .product-card .img-wrapper {
+            position: relative;
+            overflow: hidden;
+        }
+        .product-card img {
+            transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .product-card:hover img {
+            transform: scale(1.1);
+        }
+        
+        /* Bento Grid Image Zoom */
+        .bento-card {
+            overflow: hidden;
+        }
+        .bento-card img {
+            transition: transform 0.8s ease;
+        }
+        .bento-card:hover img {
+            transform: scale(1.05);
+        }
+
+        /* Cart & Mobile Menu Sidebar */
+        .cart-sidebar, .mobile-menu {
+            transition: transform 0.6s cubic-bezier(0.85, 0, 0.15, 1);
+            transform: translateX(100%);
+        }
+        .cart-open .cart-sidebar {
+            transform: translateX(0);
+        }
+        .menu-open .mobile-menu {
+            transform: translateX(0);
+        }
+        
+        .overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+            backdrop-filter: blur(8px);
+        }
+        .cart-open .overlay, .menu-open .overlay {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(60px);
+            transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Toast */
+        #toast {
+            visibility: hidden;
+            background-color: #ccff00;
+            color: #000;
+            font-weight: 800;
+            font-family: 'Syne', sans-serif;
+            text-transform: uppercase;
+            padding: 20px 40px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 40px;
+            transform: translateX(-50%) translateY(20px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 30px rgba(204, 255, 0, 0.4);
+            clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 25%);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Loader */
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-left-color: #ccff00;
+            border-radius: 50%;
+            display: inline-block;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Noise Overlay --><div class="noise-overlay"></div>
+
+    <!-- Infinite Marquee Top Bar --><div class="bg-lime text-black py-2 overflow-hidden border-b border-black relative z-50">
+        <div class="marquee-container">
+            <div class="marquee-content font-bold text-xs uppercase tracking-[0.2em]">
+                &nbsp;Free Worldwide Shipping /// New Collection Drop 001 /// Cyber Week Sale /// Limited Edition /// Future Ready /// Free Worldwide Shipping /// New Collection Drop 001 /// Cyber Week Sale /// Limited Edition /// Future Ready ///
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation --><nav class="fixed w-full top-9 z-40 bg-black/80 backdrop-blur-md border-b border-white/5 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex justify-between h-20 items-center">
+                
+                <!-- Logo --><div class="flex-shrink-0 cursor-pointer group" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                    <span class="font-display font-extrabold text-3xl tracking-tighter text-white group-hover:text-lime transition-colors">NEXUS<span class="text-lime">.</span></span>
+                </div>
+
+                <!-- Desktop Menu --><div class="hidden md:flex items-center space-x-12">
+                    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="nav-btn text-xs font-bold uppercase tracking-[0.15em] text-gray-400 hover:text-lime transition-colors">Home</button>
+                    <button onclick="document.querySelector('footer').scrollIntoView({behavior: 'smooth'})" class="nav-btn text-xs font-bold uppercase tracking-[0.15em] text-gray-400 hover:text-lime transition-colors">About</button>
+                    <button onclick="app.openLogin()" class="nav-btn text-xs font-bold uppercase tracking-[0.15em] text-gray-400 hover:text-lime transition-colors">Login</button>
+                    <button onclick="app.openRegister()" class="nav-btn text-xs font-bold uppercase tracking-[0.15em] text-gray-400 hover:text-lime transition-colors">Register</button>
+                    
+                    <!-- Categories Dropdown --><div class="relative group h-full flex items-center">
+                        <button class="nav-btn text-xs font-bold uppercase tracking-[0.15em] text-gray-400 group-hover:text-lime transition-colors flex items-center gap-2 py-4">
+                            Categories 
+                            <i class="fa-solid fa-chevron-down text-[10px] transform group-hover:rotate-180 transition-transform duration-300"></i>
+                        </button>
+                        
+                        <!-- Dropdown Menu --><div class="absolute top-full left-1/2 -translate-x-1/2 w-48 bg-[#0a0a0a] border border-white/10 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform group-hover:translate-y-0 translate-y-2 z-50">
+                            <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#0a0a0a] border-t border-l border-white/10 rotate-45"></div>
+                            
+                            <div class="relative z-10 py-1">
+                                <a href="#" onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})" class="block px-6 py-3 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-black hover:bg-lime transition-colors border-b border-white/5">
+                                    Fashion
+                                </a>
+                                <a href="#" onclick="document.getElementById('electronics-section').scrollIntoView({behavior: 'smooth'})" class="block px-6 py-3 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-black hover:bg-lime transition-colors border-b border-white/5">
+                                    Electronics
+                                </a>
+                                <a href="#" onclick="document.getElementById('home-section').scrollIntoView({behavior: 'smooth'})" class="block px-6 py-3 text-xs font-bold uppercase tracking-wider text-gray-400 hover:text-black hover:bg-lime transition-colors">
+                                    Home & Living
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Icons & Mobile Toggle --><div class="flex items-center space-x-6 md:space-x-8">
+                    <button class="text-white hover:text-lime transition-colors hidden md:block">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                    <button onclick="app.toggleCart()" class="relative text-white hover:text-lime transition-colors group">
+                        <i class="fa-solid fa-cart-shopping text-lg"></i>
+                        <span id="cart-count" class="absolute -top-2 -right-3 bg-lime text-black text-[10px] font-black h-5 w-5 flex items-center justify-center clip-polygon opacity-0 transition-opacity duration-300" style="clip-path: polygon(20% 0%, 100% 0, 100% 100%, 0 100%, 0 20%);">0</span>
+                    </button>
+                    <!-- Mobile Hamburger --><button onclick="app.toggleMobileMenu()" class="md:hidden text-white hover:text-lime transition-colors">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu Overlay --><div id="mobile-menu" class="mobile-menu fixed inset-y-0 right-0 w-full bg-black/95 backdrop-blur-xl z-50 flex flex-col justify-center items-center space-y-8 md:hidden">
+        <button onclick="app.toggleMobileMenu()" class="absolute top-9 right-6 text-gray-400 hover:text-lime">
+            <i class="fa-solid fa-xmark text-2xl"></i>
+        </button>
+        
+        <a href="#" onclick="app.toggleMobileMenu(); window.scrollTo({top: 0, behavior: 'smooth'})" class="text-2xl font-display font-bold text-white hover:text-lime uppercase">Home</a>
+        <a href="#" onclick="app.toggleMobileMenu(); document.querySelector('footer').scrollIntoView({behavior: 'smooth'})" class="text-2xl font-display font-bold text-white hover:text-lime uppercase">About</a>
+        <a href="#" onclick="app.toggleMobileMenu(); document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})" class="text-2xl font-display font-bold text-white hover:text-lime uppercase">Fashion</a>
+        <a href="#" onclick="app.toggleMobileMenu(); document.getElementById('electronics-section').scrollIntoView({behavior: 'smooth'})" class="text-2xl font-display font-bold text-white hover:text-lime uppercase">Electronics</a>
+        <a href="#" onclick="app.toggleMobileMenu(); document.getElementById('home-section').scrollIntoView({behavior: 'smooth'})" class="text-2xl font-display font-bold text-white hover:text-lime uppercase">Home & Living</a>
+        <div class="h-px w-20 bg-white/10"></div>
+        <button onclick="app.toggleMobileMenu(); app.openLogin()" class="text-sm font-mono text-gray-400 hover:text-white uppercase">Login</button>
+        <button onclick="app.toggleMobileMenu(); app.openRegister()" class="text-sm font-mono text-gray-400 hover:text-white uppercase">Register</button>
+    </div>
+
+    <!-- Hero Section --><div class="relative min-h-[90vh] pt-20 flex items-center justify-center overflow-hidden">
+        <div class="absolute inset-0 z-0 bg-[url('https://images.unsplash.com/photo-1531297461136-82lw8z0e?ixlib=rb-1.2.1&auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-40 mix-blend-luminosity"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black z-0"></div>
+        
+        <div class="relative z-10 max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
+            <!-- Text Column --><div class="lg:col-span-8 reveal active">
+                <div class="inline-flex items-center px-4 py-2 border border-lime/30 bg-lime/10 backdrop-blur-sm text-lime text-[10px] font-bold uppercase tracking-[0.2em] mb-8">
+                    <span class="w-1.5 h-1.5 bg-lime rounded-full mr-3 animate-pulse"></span> Season 2026 / Drop 01
+                </div>
+                <!-- UPDATED FONT SIZE --><h1 class="font-display font-black text-5xl lg:text-8xl leading-[0.9] text-white mb-8 tracking-tighter">
+                    REDEFINE <br>
+                    <span class="text-outline">REALITY</span>
+                </h1>
+                <p class="text-gray-400 text-lg max-w-lg mb-10 leading-relaxed font-light">
+                    Discover the ultimate collection of premium electronics, trendsetting fashion, and modern home essentials designed for your lifestyle.
+                </p>
+                <div class="flex flex-wrap gap-6">
+                    <button onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})" class="group relative px-8 py-4 bg-lime overflow-hidden clip-polygon" style="clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 25%);">
+                        <div class="absolute inset-0 w-0 bg-white transition-all duration-[250ms] ease-out group-hover:w-full"></div>
+                        <span class="relative text-black font-bold uppercase tracking-wider group-hover:text-black">Explore Drop</span>
+                    </button>
+                    <button onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})" class="px-8 py-4 border border-white/20 text-white font-bold uppercase tracking-wider hover:border-lime hover:text-lime transition-colors">
+                        Lookbook
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Image Collage Column --><div class="hidden lg:block lg:col-span-4 relative reveal active delay-200">
+                <div class="relative w-full h-[600px] xl:h-[700px] mx-auto">
+
+                    <!-- Image 1 (Background, largest) -->
+                    <!-- UPDATED Image URL to a different, reliable source -->
+                    <img src="https://plus.unsplash.com/premium_photo-1673758905770-a62f4309c43c?q=80&w=987&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
+                        alt="Female model full body shot in futuristic style" 
+                        class="absolute w-full h-full object-cover border border-white/10 grayscale opacity-80 transition-all duration-500 hover:grayscale-0 hover:opacity-100" 
+                        style="transform: scale(0.9) rotate(-4deg); transform-origin: top left; top: 10%; left: 0; z-index: 10;">
+
+                    
+                        
+                    <!-- Decorative background glow -->
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full bg-lime/20 blur-[100px] -z-10 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/50 animate-bounce">
+            <span class="text-[10px] uppercase tracking-widest">Scroll</span>
+            <i class="fa-solid fa-arrow-down text-xs"></i>
+        </div>
+    </div>
+
+    <!-- Bento Grid Categories --><div class="max-w-7xl mx-auto px-6 py-24 reveal border-t border-white/5">
+        <div class="flex justify-between items-end mb-12">
+             <h2 class="font-display text-4xl font-bold text-white uppercase tracking-tight">Sectors</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 h-[800px] md:h-[600px]">
+            <!-- Large Card (Fashion) --><div class="bento-card group md:col-span-2 md:row-span-2 relative border border-white/10 cursor-pointer bg-darkgray" onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})">
+                <img src="https://images.unsplash.com/photo-1532453288672-3a27e9be9efd?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover grayscale opacity-60 group-hover:opacity-100 group-hover:grayscale-0">
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <div class="flex justify-between items-end border-t border-white/20 pt-4">
+                        <div>
+                            <p class="text-lime font-mono text-xs mb-2">01 //</p>
+                            <h3 class="font-display text-4xl font-bold text-white group-hover:text-lime transition-colors">FASHION</h3>
+                        </div>
+                        <i class="fa-solid fa-arrow-right -rotate-45 text-white text-2xl group-hover:text-lime group-hover:rotate-0 transition-all duration-300"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Wide Card (Electronics) --><div class="bento-card group md:col-span-2 md:row-span-1 relative border border-white/10 cursor-pointer bg-darkgray" onclick="document.getElementById('electronics-section').scrollIntoView({behavior: 'smooth'})">
+                <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover grayscale opacity-60 group-hover:opacity-100 group-hover:grayscale-0">
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                <div class="absolute bottom-0 left-0 p-6 w-full">
+                     <div class="flex justify-between items-end">
+                        <div>
+                            <p class="text-lime font-mono text-xs mb-1">02 //</p>
+                            <h3 class="font-display text-2xl font-bold text-white group-hover:text-lime transition-colors">ELECTRONICS</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Small Card 1 (Home & Living) --><div class="bento-card group md:col-span-1 md:row-span-1 relative border border-white/10 cursor-pointer bg-darkgray" onclick="document.getElementById('home-section').scrollIntoView({behavior: 'smooth'})">
+                <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover grayscale opacity-60 group-hover:opacity-100 group-hover:grayscale-0">
+                 <div class="absolute bottom-0 left-0 p-6 w-full bg-gradient-to-t from-black">
+                     <p class="text-lime font-mono text-xs mb-1">03 //</p>
+                     <h3 class="font-display text-xl font-bold text-white">HOME & LIVING</h3>
+                </div>
+            </div>
+
+             <!-- Small Card 2 (Scroll Down) --><div class="bento-card group md:col-span-1 md:row-span-1 relative border border-white/10 cursor-pointer bg-lime flex items-center justify-center overflow-hidden" onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})">
+                <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
+                <div class="text-center z-10">
+                    <h3 class="font-display text-3xl font-black text-black mb-2">SHOP<br>NOW</h3>
+                    <div class="w-8 h-8 rounded-full border border-black flex items-center justify-center mx-auto group-hover:bg-black group-hover:text-lime transition-colors">
+                        <i class="fa-solid fa-arrow-down text-sm"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fashion Section --><div id="fashion-section" class="max-w-7xl mx-auto px-6 py-20 border-t border-white/5">
+        <div class="flex justify-between items-end mb-12 reveal">
+            <div>
+                <h2 class="font-display text-4xl lg:text-5xl font-black text-white mb-2 uppercase tracking-tighter">Fashion</h2>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-lime rounded-full animate-pulse"></span>
+                    <p class="text-gray-500 font-mono text-xs tracking-widest">ELEVATED ESSENTIALS // LATEST DROPS</p>
+                </div>
+            </div>
+            <!-- FIXED: Added onclick event --><button onclick="document.getElementById('fashion-section').scrollIntoView({behavior: 'smooth'})" class="text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-lime transition-colors hidden md:block bg-transparent border-none cursor-pointer">View Full Collection -></button>
+        </div>
+        
+        <!-- Updated Grid Classes: More columns, smaller gaps --><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-8" id="grid-fashion">
+             <div class="col-span-full flex justify-center py-12"><div class="loader"></div></div>
+        </div>
+    </div>
+
+    <!-- Electronics Section --><div id="electronics-section" class="max-w-7xl mx-auto px-6 py-20 border-t border-white/5 bg-white/[0.02]">
+        <div class="flex justify-between items-end mb-12 reveal">
+            <div>
+                <h2 class="font-display text-4xl lg:text-5xl font-black text-white mb-2 uppercase tracking-tighter">Electronics</h2>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-lime rounded-full animate-pulse"></span>
+                    <p class="text-gray-500 font-mono text-xs tracking-widest">HARDWARE_UPGRADES // HIGH_TECH</p>
+                </div>
+            </div>
+            <!-- FIXED: Added onclick event --><button onclick="document.getElementById('electronics-section').scrollIntoView({behavior: 'smooth'})" class="text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-lime transition-colors hidden md:block bg-transparent border-none cursor-pointer">View Full Collection -></button>
+        </div>
+        
+        <!-- Updated Grid Classes --><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-8" id="grid-electronics">
+             <div class="col-span-full flex justify-center py-12"><div class="loader"></div></div>
+        </div>
+    </div>
+
+    <!-- Home & Living Section --><div id="home-section" class="max-w-7xl mx-auto px-6 py-20 border-t border-white/5">
+        <div class="flex justify-between items-end mb-12 reveal">
+            <div>
+                <h2 class="font-display text-4xl lg:text-5xl font-black text-white mb-2 uppercase tracking-tighter">Home & Living</h2>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-lime rounded-full animate-pulse"></span>
+                    <p class="text-gray-500 font-mono text-xs tracking-widest">INTERIOR // DECOR // LIFESTYLE</p>
+                </div>
+            </div>
+            <!-- FIXED: Added onclick event --><button onclick="document.getElementById('home-section').scrollIntoView({behavior: 'smooth'})" class="text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-lime transition-colors hidden md:block bg-transparent border-none cursor-pointer">View Full Collection -></button>
+        </div>
+        
+        <!-- Updated Grid Classes --><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 gap-y-8" id="grid-home">
+             <div class="col-span-full flex justify-center py-12"><div class="loader"></div></div>
+        </div>
+    </div>
+
+    <!-- Features Banner --><div class="border-y border-white/10 bg-darkgray/30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 py-24 grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div class="reveal">
+                <i class="fa-solid fa-globe text-3xl text-lime mb-6"></i>
+                <h3 class="font-display text-xl font-bold mb-3 tracking-wide">GLOBAL_SHIPPING</h3>
+                <p class="text-sm font-light text-gray-400 leading-relaxed">Expedited worldwide delivery via drone network or standard courier services.</p>
+            </div>
+            <div class="reveal delay-100">
+                <i class="fa-solid fa-fingerprint text-3xl text-lime mb-6"></i>
+                <h3 class="font-display text-xl font-bold mb-3 tracking-wide">SECURE_CHAIN</h3>
+                <p class="text-sm font-light text-gray-400 leading-relaxed">End-to-end encryption on all transactions. Blockchain verification included.</p>
+            </div>
+            <div class="reveal delay-200">
+                <i class="fa-solid fa-shield-halved text-3xl text-lime mb-6"></i>
+                <h3 class="font-display text-xl font-bold mb-3 tracking-wide">LIFETIME_WARRANTY</h3>
+                <p class="text-sm font-light text-gray-400 leading-relaxed">All Nexus gear is guaranteed against defects for the entire product lifecycle.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer --><footer class="bg-black text-white pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-12 mb-20">
+                <div class="col-span-1 md:col-span-5">
+                    <span class="font-display font-extrabold text-5xl mb-6 block tracking-tighter">NEXUS.</span>
+                    <p class="text-gray-500 max-w-sm mb-8 font-mono text-xs leading-relaxed">
+                        NEXUS is your gateway to the world's most coveted products. We blend technology, fashion, and design to offer a seamless shopping experience for the modern connoisseur.
+                    </p>
+                    <div class="flex w-full max-w-sm border-b border-white/20">
+                        <input type="email" placeholder="ENTER_EMAIL_ADDRESS" class="bg-transparent border-none px-0 py-3 text-sm focus:ring-0 text-white w-full placeholder-gray-600 font-mono">
+                        <button class="text-lime font-bold uppercase text-xs hover:text-white transition">Submit</button>
+                    </div>
+                </div>
+                
+                <div class="col-span-1 md:col-span-2 md:col-start-7">
+                    <h4 class="font-bold text-white mb-6 uppercase tracking-wider text-xs border-b border-lime inline-block pb-1">Coordinates</h4>
+                    <ul class="space-y-3 text-sm text-gray-400 font-mono">
+                        <li><a href="#" class="hover:text-lime transition">Shop All</a></li>
+                        <li><a href="#" class="hover:text-lime transition">About Nexus</a></li>
+                        <li><a href="#" class="hover:text-lime transition">Lookbook</a></li>
+                        <li><a href="#" class="hover:text-lime transition">Press</a></li>
+                    </ul>
+                </div>
+                
+                <div class="col-span-1 md:col-span-2">
+                    <h4 class="font-bold text-white mb-6 uppercase tracking-wider text-xs border-b border-lime inline-block pb-1">Protocol</h4>
+                    <ul class="space-y-3 text-sm text-gray-400 font-mono">
+                        <li><a href="#" class="hover:text-lime transition">Shipping</a></li>
+                        <li><a href="#" class="hover:text-lime transition">Returns</a></li>
+                        <li><a href="#" class="hover:text-lime transition">FAQ</a></li>
+                        <li><a href="#" class="hover:text-lime transition">Contact</a></li>
+                    </ul>
+                </div>
+
+                 <div class="col-span-1 md:col-span-2">
+                    <h4 class="font-bold text-white mb-6 uppercase tracking-wider text-xs border-b border-lime inline-block pb-1">Social</h4>
+                    <div class="flex gap-4 text-xl text-gray-400">
+                        <a href="#" class="hover:text-lime transition transform hover:-translate-y-1"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" class="hover:text-lime transition transform hover:-translate-y-1"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#" class="hover:text-lime transition transform hover:-translate-y-1"><i class="fa-brands fa-discord"></i></a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-end border-t border-white/10 pt-8 opacity-60">
+                <p class="text-[10px] text-gray-500 font-mono">© 2025 NEXUS SYSTEMS INC. ALL RIGHTS RESERVED.</p>
+                <p class="text-[10px] text-gray-500 font-mono">SYSTEM_STATUS: ONLINE</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart Sidebar --><div id="cart-overlay" onclick="app.toggleCart()" class="overlay fixed inset-0 bg-black/60 z-50"></div>
+    
+    <div id="cart-sidebar" class="cart-sidebar fixed inset-y-0 right-0 max-w-md w-full bg-[#0a0a0a] border-l border-white/10 z-50 flex flex-col shadow-2xl shadow-lime/5">
+        <!-- Cart Header --><div class="flex items-center justify-between px-8 py-6 border-b border-white/5 bg-black">
+            <h2 class="font-display font-bold text-2xl text-white tracking-tighter">CART <span class="text-lime text-xs ml-2 font-mono tracking-normal align-middle" id="cart-count-header">// 0 ITEMS</span></h2>
+            <button onclick="app.toggleCart()" class="text-gray-400 hover:text-lime transition-colors">
+                <i class="fa-solid fa-xmark text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Cart Items --><div class="flex-1 overflow-y-auto px-8 py-6 bg-[#0a0a0a]" id="cart-items-container">
+            <div class="h-full flex flex-col justify-center items-center text-center opacity-40">
+                <div class="w-20 h-20 border border-white/10 rounded-full flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-box-open text-3xl text-gray-600"></i>
+                </div>
+                <p class="font-display font-bold text-lg text-white">CART IS EMPTY</p>
+                <p class="text-xs text-gray-600 mt-2 font-mono">INITIALIZE_TRANSACTION</p>
+            </div>
+        </div>
+
+        <!-- Cart Footer --><div class="border-t border-white/10 px-8 py-8 bg-black">
+            <div class="flex justify-between text-xl font-bold text-white mb-2">
+                <span class="font-display">TOTAL</span>
+                <span id="cart-total" class="font-mono text-lime">$0.00</span>
+            </div>
+            <p class="text-[10px] text-gray-600 mb-6 font-mono uppercase">Taxes & Shipping Calculated at Checkout</p>
+            <button onclick="app.checkout()" class="group relative w-full py-4 bg-lime overflow-hidden clip-polygon" style="clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%, 0 25%);">
+                 <div class="absolute inset-0 w-0 bg-white transition-all duration-[250ms] ease-out group-hover:w-full"></div>
+                <span class="relative text-black font-bold uppercase tracking-widest text-sm">Initiate Checkout</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification --><div id="toast" class="flex items-center gap-3 border border-lime/20 bg-black/90 backdrop-blur-md">
+        <i class="fa-solid fa-check text-lime"></i>
+        <span class="text-white text-sm tracking-widest">ITEM ADDED</span>
+    </div>
+
+    <!-- Checkout Modal --><div id="checkout-modal" class="fixed inset-0 z-[60] flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm transition-opacity opacity-0" id="modal-backdrop" onclick="app.closeCheckout()"></div>
+        <div class="bg-black border border-white/10 p-12 max-w-sm w-full mx-4 relative z-10 text-center shadow-[0_0_50px_rgba(204,255,0,0.1)] transform scale-95 opacity-0 transition-all duration-300" id="modal-content">
+            <div class="w-20 h-20 border-2 border-lime rounded-full flex items-center justify-center mx-auto mb-8 animate-pulse">
+                <i class="fa-solid fa-check text-lime text-3xl"></i>
+            </div>
+            <h3 class="font-display text-4xl font-black text-white mb-2 tracking-tighter">CONFIRMED</h3>
+            <p class="text-gray-500 font-mono text-xs mb-10 leading-relaxed">
+                TRANSACTION_ID: <span class="text-lime">#<span id="order-id"></span></span><br>
+                Logistics engine initiated.
+            </p>
+            <button onclick="app.closeCheckout()" class="w-full py-4 border border-white/20 text-white font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors text-xs">
+                Return to Base
+            </button>
+        </div>
+    </div>
+
+    <!-- Login Modal --><div id="login-modal" class="fixed inset-0 z-[60] flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm transition-opacity opacity-0" id="login-backdrop" onclick="app.closeLogin()"></div>
+        <div class="bg-black border border-white/10 p-10 max-w-sm w-full mx-4 relative z-10 text-center shadow-[0_0_50px_rgba(204,255,0,0.1)] transform scale-95 opacity-0 transition-all duration-300" id="login-content">
+            <!-- UPDATED HEADING -->
+            <h3 class="font-display text-3xl text-white mb-6 tracking-tighter">LOGIN</h3>
+            <input type="email" placeholder="EMAIL_ID" class="w-full bg-darkgray/50 border border-white/20 p-3 text-white text-xs font-mono mb-4 focus:border-lime focus:outline-none placeholder-gray-600">
+            <input type="password" placeholder="PASSPHRASE" class="w-full bg-darkgray/50 border border-white/20 p-3 text-white text-xs font-mono mb-6 focus:border-lime focus:outline-none placeholder-gray-600">
+            <button onclick="app.simulateAuth('Login Successful')" class="w-full py-3 bg-lime text-black font-bold uppercase tracking-widest hover:bg-white transition-colors text-xs mb-4">
+                Initialize
+            </button>
+            <p class="text-gray-500 text-[10px] font-mono cursor-pointer hover:text-lime" onclick="app.closeLogin(); app.openRegister()">CREATE_NEW_IDENTITY</p>
+        </div>
+    </div>
+
+    <!-- Register Modal --><div id="register-modal" class="fixed inset-0 z-[60] flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm transition-opacity opacity-0" id="register-backdrop" onclick="app.closeRegister()"></div>
+        <div class="bg-black border border-white/10 p-10 max-w-sm w-full mx-4 relative z-10 text-center shadow-[0_0_50px_rgba(204,255,0,0.1)] transform scale-95 opacity-0 transition-all duration-300" id="register-content">
+            <!-- UPDATED HEADING -->
+            <h3 class="font-display text-3xl text-white mb-6 tracking-tighter">REGISTER</h3>
+            <input type="text" placeholder="USERNAME" class="w-full bg-darkgray/50 border border-white/20 p-3 text-white text-xs font-mono mb-4 focus:border-lime focus:outline-none placeholder-gray-600">
+            <input type="email" placeholder="EMAIL_ID" class="w-full bg-darkgray/50 border border-white/20 p-3 text-white text-xs font-mono mb-4 focus:border-lime focus:outline-none placeholder-gray-600">
+            <input type="password" placeholder="SET_PASSPHRASE" class="w-full bg-darkgray/50 border border-white/20 p-3 text-white text-xs font-mono mb-6 focus:border-lime focus:outline-none placeholder-gray-600">
+            <button onclick="app.simulateAuth('Account Created')" class="w-full py-3 bg-white text-black font-bold uppercase tracking-widest hover:bg-lime transition-colors text-xs mb-4">
+                Register
+            </button>
+            <p class="text-gray-500 text-[10px] font-mono cursor-pointer hover:text-lime" onclick="app.closeRegister(); app.openLogin()">ALREADY_REGISTERED? // LOGIN</p>
+        </div>
+    </div>
+
+    <script>
+        // Expanded Product Data with Working Images
+        const productsData = [
+            // --- Electronics (8 Items) ---
+            { id: 101, name: "Cyber Headphones", category: "Electronics", price: 299.00, image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600&auto=format&fit=crop" },
+            { id: 102, name: "AI Assistant Hub", category: "Electronics", price: 89.99, image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?q=80&w=600&auto=format&fit=crop" },
+            { id: 103, name: "Pro Cinema Cam", category: "Electronics", price: 1299.99, image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=600&auto=format&fit=crop" },
+            { id: 104, name: "Mechanical Keypad", category: "Electronics", price: 149.00, image: "https://images.unsplash.com/photo-1760656523257-4f89c1e41fb1?q=80&w=2940&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+            { id: 105, name: "VR Interface", category: "Electronics", price: 499.00, image: "https://plus.unsplash.com/premium_photo-1734173424627-de43a4bbd308?q=80&w=3132&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+            { id: 106, name: "Tactical Mouse", category: "Electronics", price: 79.50, image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?q=80&w=600&auto=format&fit=crop" },
+            { id: 107, name: "Drone Scout", category: "Electronics", price: 850.00, image: "https://images.unsplash.com/photo-1473968512647-3e447244af8f?q=80&w=600&auto=format&fit=crop" },
+            { id: 108, name: "Handheld Console", category: "Electronics", price: 350.00, image: "https://images.unsplash.com/photo-1749135583860-4e2ead09c1c1?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+
+            // --- Fashion (8 Items) ---
+            { id: 201, name: "Obsidian Chrono", category: "Fashion", price: 189.50, image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?q=80&w=600&auto=format&fit=crop" },
+            { id: 202, name: "Utility Vest", category: "Fashion", price: 129.99, image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600&auto=format&fit=crop" },
+            { id: 203, name: "Velocity Sneakers", category: "Fashion", price: 140.00, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=600&auto=format&fit=crop" },
+            { id: 204, name: "Nomad Rucksack", category: "Fashion", price: 95.00, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=600&auto=format&fit=crop" },
+            { id: 205, name: "Stealth Hoodie", category: "Fashion", price: 85.00, image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=600&auto=format&fit=crop" },
+            { id: 206, name: "Visor Shades", category: "Fashion", price: 160.00, image: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=600&auto=format&fit=crop" },
+            { id: 207, name: "Ops Cap", category: "Fashion", price: 35.00, image: "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?q=80&w=600&auto=format&fit=crop" },
+            { id: 208, name: "Urban Boots", category: "Fashion", price: 210.00, image: "https://images.unsplash.com/photo-1608231387042-66d1773070a5?q=80&w=600&auto=format&fit=crop" },
+
+            // --- Home & Living (8 Items) ---
+            { id: 301, name: "Halo Desk Lamp", category: "Home", price: 65.00, image: "https://images.unsplash.com/photo-1728473577296-309fa0ac619b?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8SGFsbyUyMERlc2slMjBMYW1wfGVufDB8fDB8fHww" },
+            { id: 302, name: "Concrete Planter", category: "Home", price: 34.50, image: "https://images.unsplash.com/photo-1485955900006-10f4d324d411?q=80&w=600&auto=format&fit=crop" },
+            { id: 303, name: "Lounge Chair", category: "Home", price: 250.00, image: "https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?q=80&w=600&auto=format&fit=crop" },
+            { id: 304, name: "Aroma Diffuser", category: "Home", price: 45.00, image: "https://images.unsplash.com/photo-1625479968533-de325eb299a4?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8QXJvbWElMjBEaWZmdXNlcnxlbnwwfHwwfHx8MA%3D%3D" },
+            { id: 305, name: "Smart Speaker", category: "Home", price: 199.00, image: "https://plus.unsplash.com/premium_photo-1728978926426-18fdb1d00e8a?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8U21hcnQlMjBTcGVha2VycnxlbnwwfHwwfHx8MA%3D%3D" },
+            { id: 306, name: "Geometric Vase", category: "Home", price: 28.00, image: "https://images.unsplash.com/photo-1722356541579-c5c6b0a42789?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8R2VvbWV0cmljJTIwVmFzZXxlbnwwfHwwfHx8MA%3D%3D" },
+            { id: 307, name: "Minimal Clock", category: "Home", price: 55.00, image: "https://images.unsplash.com/photo-1625860412099-8527f1977efb?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NDJ8fE1pbmltYWwlMjBDbG9ja3xlbnwwfHwwfHx8MA%3D%3D" },
+            { id: 308, name: "Desk Organizer", category: "Home", price: 40.00, image: "https://images.unsplash.com/photo-1497215842964-222b430dc094?q=80&w=600&auto=format&fit=crop" }
+        ];
+
+        const app = {
+            cart: [],
+            
+            init: function() {
+                this.renderCategory('Fashion', 'grid-fashion');
+                this.renderCategory('Electronics', 'grid-electronics');
+                this.renderCategory('Home', 'grid-home');
+                this.setupScrollAnimation();
+            },
+
+            setupScrollAnimation: function() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) entry.target.classList.add('active');
+                    });
+                }, { threshold: 0.1 });
+                document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+            },
+            
+            renderCategory: function(category, containerId) {
+                const container = document.getElementById(containerId);
+                const items = productsData.filter(p => p.category === category);
+                
+                container.innerHTML = '';
+                
+                if(items.length === 0) {
+                     container.innerHTML = `<div class="col-span-full text-center py-10 text-gray-600 font-mono">NO_ITEMS_IN_SECTOR</div>`;
+                     return;
+                }
+
+                items.forEach((product, index) => {
+                    const card = document.createElement('div');
+                    card.className = `product-card group relative bg-darkgray/20 backdrop-blur-sm reveal cursor-pointer`;
+                    card.style.transitionDelay = `${index * 50}ms`;
+                    
+                    // Reduced padding from p-4 to p-3 for compact look
+                    card.innerHTML = `
+                        <div class="img-wrapper aspect-[4/5] bg-black/50">
+                            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300" onerror="this.src='https://placehold.co/600x800/1a1a1a/FFF?text=IMG_ERR'">
+                            
+                            <!-- Slide Up Content -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                            
+                            <div class="absolute bottom-0 left-0 w-full p-3 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+                                 <button onclick="app.addToCart(${product.id})" class="w-full py-2 bg-lime text-black font-bold uppercase text-[10px] tracking-widest hover:bg-white transition-colors">
+                                    Add To Cart
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-3 border-t border-white/5 bg-black/50">
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="text-white font-bold uppercase tracking-wide text-xs truncate pr-2">${product.name}</h3>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <p class="text-gray-500 text-[10px] font-mono uppercase">${product.category}</p>
+                                <span class="text-lime font-mono text-xs">$${product.price.toFixed(0)}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                // Re-bind hover for new elements
+                const newInteractive = container.querySelectorAll('button');
+                newInteractive.forEach(el => {
+                    el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+                    el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+                });
+                
+                // Trigger reveal immediately for static sections on load
+                setTimeout(() => container.querySelectorAll('.reveal').forEach(el => el.classList.add('active')), 100);
+            },
+
+            addToCart: function(id) {
+                const product = productsData.find(p => p.id === id);
+                const existing = this.cart.find(item => item.id === id);
+                if (existing) existing.quantity += 1;
+                else this.cart.push({ ...product, quantity: 1 });
+
+                this.updateCartUI();
+                
+                const toast = document.getElementById("toast");
+                toast.classList.add("show");
+                setTimeout(() => toast.classList.remove("show"), 2000);
+            },
+
+            removeFromCart: function(id) {
+                this.cart = this.cart.filter(item => item.id !== id);
+                this.updateCartUI();
+            },
+
+            updateQuantity: function(id, change) {
+                const item = this.cart.find(i => i.id === id);
+                if (item) {
+                    item.quantity += change;
+                    if (item.quantity <= 0) this.removeFromCart(id);
+                    else this.updateCartUI();
+                }
+            },
+
+            updateCartUI: function() {
+                const container = document.getElementById('cart-items-container');
+                const totalEl = document.getElementById('cart-total');
+                const badge = document.getElementById('cart-count');
+                const headerCount = document.getElementById('cart-count-header');
+                
+                const count = this.cart.reduce((sum, item) => sum + item.quantity, 0);
+                badge.textContent = count;
+                badge.style.opacity = count > 0 ? '1' : '0';
+                headerCount.textContent = `// ${count} ITEMS`;
+
+                if (this.cart.length === 0) {
+                    container.innerHTML = `
+                        <div class="h-full flex flex-col justify-center items-center text-center opacity-40">
+                             <i class="fa-solid fa-box-open text-4xl mb-4 text-gray-600"></i>
+                            <p class="font-mono text-sm text-gray-400">CART_EMPTY</p>
+                            <p class="text-xs text-gray-600 mt-2 font-mono">INITIALIZE_TRANSACTION</p>
+                        </div>
+                    `;
+                    totalEl.textContent = "$0.00";
+                    return;
+                }
+
+                let total = 0;
+                container.innerHTML = '<ul class="space-y-6"></ul>';
+                const list = container.querySelector('ul');
+
+                this.cart.forEach(item => {
+                    total += item.price * item.quantity;
+                    const li = document.createElement('li');
+                    li.className = 'flex';
+                    li.innerHTML = `
+                        <div class="w-16 h-16 bg-white/5 border border-white/10 flex-shrink-0">
+                            <img src="${item.image}" class="w-full h-full object-cover opacity-80">
+                        </div>
+                        <div class="ml-4 flex-1 flex flex-col justify-between py-1">
+                            <div class="flex justify-between">
+                                <h3 class="text-sm font-bold text-white uppercase tracking-tight">${item.name}</h3>
+                                <p class="text-sm font-mono text-lime">$${(item.price * item.quantity).toFixed(2)}</p>
+                            </div>
+                            <div class="flex justify-between items-end">
+                                <div class="flex items-center space-x-0 border border-white/20">
+                                    <button onclick="app.updateQuantity(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">-</button>
+                                    <span class="w-8 text-center text-xs font-mono text-white">${item.quantity}</span>
+                                    <button onclick="app.updateQuantity(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">+</button>
+                                </div>
+                                <button onclick="app.removeFromCart(${item.id})" class="text-[10px] text-gray-500 hover:text-red-500 uppercase tracking-wider cursor-pointer">Remove</button>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(li);
+                });
+                totalEl.textContent = "$" + total.toFixed(2);
+            },
+
+            toggleCart: function() {
+                document.body.classList.toggle('cart-open');
+                document.body.style.overflow = document.body.classList.contains('cart-open') ? 'hidden' : 'auto';
+            },
+            
+            toggleMobileMenu: function() {
+                document.body.classList.toggle('menu-open');
+                document.body.style.overflow = document.body.classList.contains('menu-open') ? 'hidden' : 'auto';
+            },
+
+            showToast: function(message) {
+                const toast = document.getElementById("toast");
+                toast.innerHTML = `<i class="fa-solid fa-info-circle text-lime"></i> <span class="text-white text-sm tracking-widest uppercase ml-3">${message}</span>`;
+                toast.classList.add("show");
+                setTimeout(() => toast.classList.remove("show"), 2000);
+            },
+
+            checkout: function() {
+                if (this.cart.length === 0) return;
+                document.getElementById('order-id').textContent = Math.floor(Math.random() * 900000) + 100000;
+                this.toggleCart();
+                const modal = document.getElementById('checkout-modal');
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('modal-backdrop').classList.remove('opacity-0');
+                    document.getElementById('modal-content').classList.remove('scale-95', 'opacity-0');
+                    document.getElementById('modal-content').classList.add('scale-100', 'opacity-100');
+                }, 10);
+                this.cart = [];
+                this.updateCartUI();
+            },
+
+            closeCheckout: function() {
+                const modal = document.getElementById('checkout-modal');
+                document.getElementById('modal-backdrop').classList.add('opacity-0');
+                document.getElementById('modal-content').classList.remove('scale-100', 'opacity-100');
+                document.getElementById('modal-content').classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            },
+
+            // Login Modal Logic
+            openLogin: function() {
+                const modal = document.getElementById('login-modal');
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('login-backdrop').classList.remove('opacity-0');
+                    document.getElementById('login-content').classList.remove('scale-95', 'opacity-0');
+                    document.getElementById('login-content').classList.add('scale-100', 'opacity-100');
+                }, 10);
+            },
+
+            closeLogin: function() {
+                const modal = document.getElementById('login-modal');
+                document.getElementById('login-backdrop').classList.add('opacity-0');
+                document.getElementById('login-content').classList.remove('scale-100', 'opacity-100');
+                document.getElementById('login-content').classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            },
+
+            // Register Modal Logic
+            openRegister: function() {
+                const modal = document.getElementById('register-modal');
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('register-backdrop').classList.remove('opacity-0');
+                    document.getElementById('register-content').classList.remove('scale-95', 'opacity-0');
+                    document.getElementById('register-content').classList.add('scale-100', 'opacity-100');
+                }, 10);
+            },
+
+            closeRegister: function() {
+                const modal = document.getElementById('register-modal');
+                document.getElementById('register-backdrop').classList.add('opacity-0');
+                document.getElementById('register-content').classList.remove('scale-100', 'opacity-100');
+                document.getElementById('register-content').classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            },
+
+            simulateAuth: function(message) {
+                // Close any open modals
+                this.closeLogin();
+                this.closeRegister();
+                
+                // Show success toast
+                setTimeout(() => {
+                    this.showToast(message);
+                }, 300);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
